@@ -55,7 +55,12 @@ WebserverConfiguration webserverConfig("4G-Gateway-21E0", "snaggedagge");
 #define HOT_TEMPERATURE 120          // First time reaching this => notify
 #define REFILL_TEMPERATURE HOT_TEMPERATURE-10 // Dropping to this after being hot...
 #define REFILL_WINDOW_MINUTES 120    // ...within this long since start => remind to add wood
+#define SOOT_INTERVAL_MINUTES (40 * 60) // Remind to sweep the boiler every 40 burn hours
+#define HIGH_WATER_TEMPERATURE 100        // Water temperature above this => notify
 Notifier notifier(NTFY_TOPIC);
+unsigned long burnMinutesAtBoot = 0;     // Total of completed burns, read in setup()
+bool sootNotified = false;
+bool highWaterNotified = false;
 bool exceededNoFireTemperature = false;
 bool noFireNotified = false;
 bool hotReached = false;
@@ -102,6 +107,24 @@ void checkNotifications(const Stats& stats, int sinceStartedMinutes) {
       String("Temperaturen har sjunkit till ") + temp + " grader efter att ha varit över " + HOT_TEMPERATURE + ". Dags att fylla på.",
       "wood", "high");
   }
+
+  if (!highWaterNotified && stats.waterTemperature > HIGH_WATER_TEMPERATURE) {
+    highWaterNotified = notifier.send("Hög vattentemperatur",
+      String("Vattentemperaturen är ") + (int)stats.waterTemperature + " grader, över " + HIGH_WATER_TEMPERATURE + ".",
+      "warning", "high");
+  }
+
+  // Completed burns are persisted at the end of each burn, so add the current one.
+  // Notifies once when the total crosses a multiple of SOOT_INTERVAL_MINUTES.
+  if (!sootNotified && !burnLogged && reachedTemperature) {
+    unsigned long currentBurnMinutes = (millis() - reachedTemperatureTime) / 1000 / 60;
+    unsigned long totalMinutes = burnMinutesAtBoot + currentBurnMinutes;
+    if (totalMinutes / SOOT_INTERVAL_MINUTES > burnMinutesAtBoot / SOOT_INTERVAL_MINUTES) {
+      sootNotified = notifier.send("Dags att sota",
+        String("Pannan har eldats i ca ") + (totalMinutes / 60) + " timmar. Dags att sota pannan.",
+        "broom");
+    }
+  }
 }
 
 void setup() {
@@ -119,6 +142,7 @@ void setup() {
   primaryAirDamper.moveToStep(40);
   webserverConfig.init();
   LittleFS.begin();
+  burnMinutesAtBoot = BurnLogger::getCompleteBurnTimeMinutes();
   configTime(TZ, NTP_SERVER);
 }
 
@@ -129,7 +153,7 @@ void loop() {
   {
     int sinceStartedMinutes = millisSinceStart / 1000 / 60;
     Stats& stats = BurnLogger::getStats();
-    stats.heating = !(sinceStartedMinutes > 60 && stats.exhaustTemperature < stats.lowerExhaustLimit) && stats.waterTemperature < 100;
+    stats.heating = !(sinceStartedMinutes > 60 && stats.exhaustTemperature < stats.lowerExhaustLimit) && stats.waterTemperature < (HIGH_WATER_TEMPERATURE + 5);
     stats.burnTimeMinutes = stats.heating ? sinceStartedMinutes : stats.burnTimeMinutes;
     // If position has been updated by webserver
     if (stats.primaryAirDamperPosition != primaryAirDamper._currentPosition)

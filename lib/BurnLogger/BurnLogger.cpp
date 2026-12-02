@@ -46,6 +46,18 @@ void BurnLogger::shutdown(unsigned long effectiveBurnTimeMinutes)
     statistics.close();
 }
 
+// Total burn time of all completed (logged) burns, 0 if none yet.
+unsigned long BurnLogger::getCompleteBurnTimeMinutes()
+{
+    if (!LittleFS.exists(getInfoFilename()))
+        return 0;
+    fs::File info = LittleFS.open(getInfoFilename(), "r");
+    JsonDocument doc;
+    deserializeJson(doc, info);
+    info.close();
+    return doc["completeBurnTimeMinutes"].as<unsigned long>();
+}
+
 const char* BurnLogger::getLogFilename()
 {
     return "/logs.json";
