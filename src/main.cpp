@@ -59,13 +59,14 @@ WebserverConfiguration webserverConfig("4G-Gateway-21E0", "snaggedagge");
 #define HIGH_WATER_TEMPERATURE 100        // Water temperature above this => notify
 Notifier notifier(NTFY_TOPIC);
 unsigned long burnMinutesAtBoot = 0;     // Total of completed burns, read in setup()
-bool sootNotified = false;
-bool highWaterNotified = false;
 bool exceededNoFireTemperature = false;
-bool noFireNotified = false;
 bool hotReached = false;
-bool hotNotified = false;
-bool refillNotified = false;
+// Notifier sends each title at most once per boot, so these double as the "already notified" keys.
+const char* const TITLE_NO_FIRE = "Ingen eld?";
+const char* const TITLE_HOT = "Pannan är varm";
+const char* const TITLE_REFILL = "Fyll på ved";
+const char* const TITLE_HIGH_WATER = "Hög vattentemperatur";
+const char* const TITLE_SOOT = "Dags att sota";
 
 int wantedTemperature = 195;
 bool reachedTemperature = false;
@@ -82,45 +83,45 @@ void updateTemperatures() {
     BurnLogger::getStats().waterTemperature = readSensor(waterSensor, 0, 130);
 }
 
-// A flag is only set when ntfy accepted the message, so a failed send (e.g. WiFi down) is retried on the next call.
+// Notifier only records a title once ntfy accepted it, so a failed send (e.g. WiFi down) is retried on the next call.
 void checkNotifications(const Stats& stats, int sinceStartedMinutes) {
   int temp = stats.exhaustTemperature;
 
   if (temp > NO_FIRE_TEMPERATURE) {
     exceededNoFireTemperature = true;
   }
-  if (!exceededNoFireTemperature && !noFireNotified && sinceStartedMinutes >= NO_FIRE_CHECK_MINUTES) {
-    noFireNotified = notifier.send("Ingen eld?",
+  if (!exceededNoFireTemperature && !notifier.hasSent(TITLE_NO_FIRE) && sinceStartedMinutes >= NO_FIRE_CHECK_MINUTES) {
+    notifier.send(TITLE_NO_FIRE,
       String("Temperaturen har inte stigit över ") + NO_FIRE_TEMPERATURE + " grader på " + NO_FIRE_CHECK_MINUTES + " minuter. Du fick antagligen inte eld.",
       "warning", "high");
   }
 
   if (temp >= HOT_TEMPERATURE) {
     hotReached = true;
-    if (!hotNotified) {
-      hotNotified = notifier.send("Pannan är varm", String("Pannan har nått ") + temp + " grader.", "fire");
+    if (!notifier.hasSent(TITLE_HOT)) {
+      notifier.send(TITLE_HOT, String("Pannan har nått ") + temp + " grader.", "fire");
     }
   }
 
-  if (hotReached && !refillNotified && temp <= REFILL_TEMPERATURE && sinceStartedMinutes < REFILL_WINDOW_MINUTES) {
-    refillNotified = notifier.send("Fyll på ved",
+  if (hotReached && !notifier.hasSent(TITLE_REFILL) && temp <= REFILL_TEMPERATURE && sinceStartedMinutes < REFILL_WINDOW_MINUTES) {
+    notifier.send(TITLE_REFILL,
       String("Temperaturen har sjunkit till ") + temp + " grader efter att ha varit över " + HOT_TEMPERATURE + ". Dags att fylla på.",
       "wood", "high");
   }
 
-  if (!highWaterNotified && stats.waterTemperature > HIGH_WATER_TEMPERATURE) {
-    highWaterNotified = notifier.send("Hög vattentemperatur",
+  if (!notifier.hasSent(TITLE_HIGH_WATER) && stats.waterTemperature > HIGH_WATER_TEMPERATURE) {
+    notifier.send(TITLE_HIGH_WATER,
       String("Vattentemperaturen är ") + (int)stats.waterTemperature + " grader, över " + HIGH_WATER_TEMPERATURE + ".",
       "warning", "high");
   }
 
   // Completed burns are persisted at the end of each burn, so add the current one.
   // Notifies once when the total crosses a multiple of SOOT_INTERVAL_MINUTES.
-  if (!sootNotified && !burnLogged && reachedTemperature) {
+  if (!notifier.hasSent(TITLE_SOOT) && !burnLogged && reachedTemperature) {
     unsigned long currentBurnMinutes = (millis() - reachedTemperatureTime) / 1000 / 60;
     unsigned long totalMinutes = burnMinutesAtBoot + currentBurnMinutes;
     if (totalMinutes / SOOT_INTERVAL_MINUTES > burnMinutesAtBoot / SOOT_INTERVAL_MINUTES) {
-      sootNotified = notifier.send("Dags att sota",
+      notifier.send(TITLE_SOOT,
         String("Pannan har eldats i ca ") + (totalMinutes / 60) + " timmar. Dags att sota pannan.",
         "broom");
     }
