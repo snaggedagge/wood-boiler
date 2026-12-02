@@ -12,7 +12,11 @@ private:
     void connectToWiFi();
     void setupOtp();
 
+    static const int MIN_TARGET_TEMPERATURE = 185;
+    static const int MAX_TARGET_TEMPERATURE = 230;
+
     void handleStats();
+    void handleTarget();
     void handleLogs();
     void handleNotFound();
 public:

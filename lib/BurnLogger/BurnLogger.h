@@ -13,6 +13,7 @@ struct Stats {
     bool heating;
     int primaryAirDamperPosition;
     int targetExhaustTemperature;
+    bool notifyOnTarget;
 };
 
 class BurnLogger

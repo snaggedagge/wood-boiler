@@ -371,7 +371,13 @@
           <div>Primary Air Damper</div><div id="primary-air-damper">--</div>
           <div>Lower Exhaust Limit</div><div id="lower-exhaust-limit">--</div>
           <div>Upper Exhaust Limit</div><div id="upper-exhaust-limit">--</div>
-          <div>Target Exhaust Temperature</div><div id="target-exhaust-temperature">--</div>
+          <div>Target Exhaust Temperature</div>
+          <div>
+            <input type="range" id="target-slider" min="185" max="230" step="1" value="195" />
+            <span id="target-exhaust-temperature">--</span>&deg;C
+          </div>
+          <div>Notify when reached</div>
+          <div><input type="checkbox" id="notify-on-target" /></div>
           <div>Free Heap</div><div id="free-heap">--</div>
           <div>Heap Fragmentation</div><div><span id="heap-fragmentation">--</span>%</div>
           <div>Reset Reason</div><div id="reset-reason" class="muted">--</div>
@@ -779,7 +785,13 @@ async function updateStats(){
     setText('free-heap',data.freeHeap);
     setText('reset-reason',data.resetReason);
     setText('heap-fragmentation',data.heapFragmentation);
-    setText('target-exhaust-temperature',data.targetExhaustTemperature);
+    // Don't fight the user while they are dragging the slider
+    const slider=document.getElementById('target-slider');
+    if(document.activeElement!==slider){
+      slider.value=data.targetExhaustTemperature;
+      setText('target-exhaust-temperature',data.targetExhaustTemperature);
+    }
+    document.getElementById('notify-on-target').checked=!!data.notifyOnTarget;
     updateHeating(data.heating);
     updateExhaustBar(
       Number(data.exhaustTemperature),
@@ -795,6 +807,26 @@ async function updateStats(){
     document.getElementById('spinner').style.opacity='.25';
   }
 }
+
+async function sendTarget(query){
+  if(MOCK_MODE) return;
+  try{
+    await fetch('/api/target?'+query);
+  }catch(e){
+    console.error('target error', e);
+  }
+  updateStats();
+}
+
+document.getElementById('target-slider').addEventListener('input',e=>{
+  setText('target-exhaust-temperature',e.target.value);
+});
+document.getElementById('target-slider').addEventListener('change',e=>{
+  sendTarget('value='+encodeURIComponent(e.target.value));
+});
+document.getElementById('notify-on-target').addEventListener('change',e=>{
+  sendTarget('notify='+(e.target.checked?1:0));
+});
 
 async function updateLog(){
   const container=document.getElementById('log-entries');

@@ -67,6 +67,7 @@ const char* const TITLE_HOT = "Pannan är varm";
 const char* const TITLE_REFILL = "Fyll på ved";
 const char* const TITLE_HIGH_WATER = "Hög vattentemperatur";
 const char* const TITLE_SOOT = "Dags att sota";
+const char* const TITLE_TARGET = "Önskad temperatur nådd";
 
 int wantedTemperature = 195;
 bool reachedTemperature = false;
@@ -103,6 +104,12 @@ void checkNotifications(const Stats& stats, int sinceStartedMinutes) {
     }
   }
 
+  if (stats.notifyOnTarget && !notifier.hasSent(TITLE_TARGET) && temp >= stats.targetExhaustTemperature) {
+    notifier.send(TITLE_TARGET,
+      String("Avgastemperaturen har nått ") + temp + " grader (önskad: " + stats.targetExhaustTemperature + ").",
+      "dart");
+  }
+
   if (hotReached && !notifier.hasSent(TITLE_REFILL) && temp <= REFILL_TEMPERATURE && sinceStartedMinutes < REFILL_WINDOW_MINUTES) {
     notifier.send(TITLE_REFILL,
       String("Temperaturen har sjunkit till ") + temp + " grader efter att ha varit över " + HOT_TEMPERATURE + ". Dags att fylla på.",
@@ -129,7 +136,7 @@ void checkNotifications(const Stats& stats, int sinceStartedMinutes) {
 }
 
 void setup() {
-  BurnLogger::getStats() = {0, 0, 0, 100, 250, true, 0, wantedTemperature};
+  BurnLogger::getStats() = {0, 0, 0, 100, 250, true, 0, wantedTemperature, false};
 
   pinMode(RELAY_PIN, OUTPUT);
   digitalWrite(RELAY_PIN, HIGH);
