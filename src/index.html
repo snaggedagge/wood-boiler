@@ -377,7 +377,7 @@
           <div>Primary Air Damper</div>
           <div>
             <span id="primary-air-damper">--</span>
-            <button type="button" id="reset-damper" disabled hidden
+            <button type="button" id="reset-damper" disabled
               title="Close fully, then open 18 steps">Reset</button>
           </div>
           <div>Lower Exhaust Limit</div><div id="lower-exhaust-limit">--</div>
@@ -784,7 +784,6 @@ async function updateInfo(){
 
 const resetDamper = document.getElementById('reset-damper');
 let resettingDamper = false;
-resetDamper.hidden = !MOCK_MODE && location.protocol !== 'http:';
 resetDamper.addEventListener('click', async () => {
   resettingDamper = true;
   resetDamper.disabled = true;
