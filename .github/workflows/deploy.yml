@@ -1,0 +1,22 @@
+name: Deploy boiler firmware
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'src/**'
+      - '!src/index.html'
+      - 'include/**'
+      - 'lib/**'
+      - 'platformio.ini'
+
+permissions: {}
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Trigger homeserver deployment
+        env:
+          GH_TOKEN: ${{ secrets.HOMESERVER_TOKEN }}
+        run: gh workflow run boiler.yml --repo snaggedagge/homeserver --ref main
