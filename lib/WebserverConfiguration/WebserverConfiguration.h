@@ -18,7 +18,6 @@ private:
     void handleStats();
     void handleTarget();
     void handleLogs();
-    void handleNotFound();
 public:
     WebserverConfiguration(const char* wifi_ssid, const char* wifi_password) : 
     ssid(wifi_ssid), password(wifi_password), server(80) { }

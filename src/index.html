@@ -846,9 +846,10 @@ async function updateStats(){
 async function sendTarget(query){
   if(MOCK_MODE) return;
   try{
-    await fetch('/api/target?'+query);
+    const response = await fetch('/api/target?'+query, {method:'POST'});
+    if(!response.ok) throw new Error(response.status);
   }catch(e){
-    console.error('target error', e);
+    alert('Could not update boiler settings.');
   }
   updateStats();
 }
