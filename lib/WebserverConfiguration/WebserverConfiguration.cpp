@@ -25,10 +25,9 @@ void WebserverConfiguration::init(void (*resetDamper)()) {
     connectToWiFi();
     setupOtp();
 
-    server.onNotFound([this]() { handleNotFound(); });
-    server.on("/restart", [this]() { ESP.restart(); }); 
-    server.on("/api/stats", [this]() { handleStats(); });
-    server.on("/api/target", [this]() { handleTarget(); });
+    server.on("/restart", HTTP_POST, []() { ESP.restart(); });
+    server.on("/api/stats", HTTP_GET, [this]() { handleStats(); });
+    server.on("/api/target", HTTP_POST, [this]() { handleTarget(); });
     server.serveStatic("/api/info", LittleFS, BurnLogger::getInfoFilename(), "no-cache");
     server.serveStatic("/api/logs", LittleFS, BurnLogger::getLogFilename(), "no-cache");
     server.serveStatic("/api/statistics", LittleFS, BurnLogger::getStatisticsFilename(), "no-cache");
@@ -98,14 +97,4 @@ void WebserverConfiguration::handleTarget() {
         stats.notifyOnTarget = server.arg("notify") == "1";
     }
     handleStats();
-}
-
-void WebserverConfiguration::handleNotFound() {
-    String path = server.uri();
-    if (path.startsWith("/test/")) {
-        int number = path.substring(6).toInt();
-        BurnLogger::getStats().primaryAirDamperPosition += number;
-    }
-    server.sendHeader("Location", "/",true);
-    server.send(200, "text/plane","");
 }
