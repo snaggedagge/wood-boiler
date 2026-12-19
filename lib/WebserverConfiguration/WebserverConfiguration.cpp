@@ -32,13 +32,7 @@ void WebserverConfiguration::init(void (*resetDamper)()) {
     server.serveStatic("/api/info", LittleFS, BurnLogger::getInfoFilename(), "no-cache");
     server.serveStatic("/api/logs", LittleFS, BurnLogger::getLogFilename(), "no-cache");
     server.serveStatic("/api/statistics", LittleFS, BurnLogger::getStatisticsFilename(), "no-cache");
-    server.collectHeaders("Origin");
     server.on("/api/damper/reset", HTTP_POST, [this, resetDamper]() {
-        const String ip = WiFi.localIP().toString();
-        if (server.hostHeader() != ip || server.header("Origin") != "http://" + ip) {
-            server.send(403, "text/plain", "Use the local boiler page");
-            return;
-        }
         if (!BurnLogger::getStats().heating) {
             server.send(409, "text/plain", "Heating is off");
             return;
