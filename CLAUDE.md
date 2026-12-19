@@ -8,8 +8,8 @@ PlatformIO (`pio` is usually not on PATH on Windows; use `%USERPROFILE%\.platfor
 
 - Build: `pio run`
 - Upload firmware: `pio run -t upload` — goes **over the air** (`espota` to `192.168.1.100`), so the device must be on the network. This reflashes the live boiler controller; don't upload unless asked.
-- Upload web UI/data: `pio run -t uploadfs` (LittleFS image from `data/`)
-- `gzip_html.py` (pre-script on `buildfs`) gzips `src/index.html` to `data/index.html.gz` (gitignored). Edit `src/index.html`, never the `.gz`.
+- `gzip_html.py` embeds `src/index.html` in the firmware. The UI ships with the firmware upload.
+- `pio run -t uploadfs` replaces LittleFS data, including burn logs. It is not needed for UI updates.
 - No automated tests. `test/simulation.cpp` is a standalone PID simulator compiled by hand with g++ (`test/*.o`, `a.out`, `sim` are stray build artifacts).
 
 ## Architecture

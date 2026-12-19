@@ -132,6 +132,12 @@
     .kv{display:grid;grid-template-columns:1fr auto;gap:10px 14px}
     .kv div{padding:6px 0;border-bottom:1px dashed var(--border)}
     .kv div:nth-child(2n){font-weight:600}
+    #reset-damper{
+      margin-left:8px;padding:6px 12px;border-radius:8px;cursor:pointer;
+      color:var(--accent-2);background:var(--panel-2);border:1px solid currentColor;
+      font:inherit;font-size:13px;
+    }
+    #reset-damper:disabled{color:var(--muted);cursor:default}
 
     .progress{height:10px;border-radius:999px;background:var(--panel-2);border:1px solid var(--border);overflow:hidden;margin-top:10px}
     .bar{height:100%;width:0%;background:linear-gradient(90deg,var(--accent-2),var(--accent));transition:width .6s ease}
@@ -368,7 +374,12 @@
       <div class="card span-6">
         <h3>Operating Parameters</h3>
         <div class="kv">
-          <div>Primary Air Damper</div><div id="primary-air-damper">--</div>
+          <div>Primary Air Damper</div>
+          <div>
+            <span id="primary-air-damper">--</span>
+            <button type="button" id="reset-damper" disabled
+              title="Close fully, then open 18 steps">Reset</button>
+          </div>
           <div>Lower Exhaust Limit</div><div id="lower-exhaust-limit">--</div>
           <div>Upper Exhaust Limit</div><div id="upper-exhaust-limit">--</div>
           <div>Target Exhaust Temperature</div>
@@ -771,6 +782,29 @@ async function updateInfo(){
   }
 }
 
+const resetDamper = document.getElementById('reset-damper');
+let resettingDamper = false;
+resetDamper.addEventListener('click', async () => {
+  resettingDamper = true;
+  resetDamper.disabled = true;
+  resetDamper.textContent = 'Resetting…';
+  try {
+    if (MOCK_MODE) {
+      await mockDelay(500);
+      MOCK_API['/api/stats'].primaryAirDamper = '18 steps';
+    } else {
+      const response = await fetch('/api/damper/reset', {method:'POST'});
+      if (response.status !== 204) throw new Error('Reset failed');
+    }
+  } catch (error) {
+    alert('Could not confirm damper reset. Check the damper position.');
+  } finally {
+    resettingDamper = false;
+    resetDamper.textContent = 'Reset';
+    updateStats();
+  }
+});
+
 async function updateStats(){
   try{
     document.getElementById('spinner').style.opacity='1';
@@ -782,6 +816,7 @@ async function updateStats(){
     setText('lower-exhaust-limit',data.lowerExhaustLimit);
     setText('upper-exhaust-limit',data.upperExhaustLimit);
     setText('primary-air-damper',data.primaryAirDamper);
+    resetDamper.disabled = resettingDamper || !data.heating;
     setText('free-heap',data.freeHeap);
     setText('reset-reason',data.resetReason);
     setText('heap-fragmentation',data.heapFragmentation);

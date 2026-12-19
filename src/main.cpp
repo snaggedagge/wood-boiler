@@ -148,7 +148,11 @@ void setup() {
   primaryAirDamper.init();
   primaryAirDamper.hardResetPosition();
   primaryAirDamper.moveToStep(40);
-  webserverConfig.init();
+  webserverConfig.init([]() {
+    primaryAirDamper.hardResetPosition();
+    primaryAirDamper.moveToStep(18);
+    timer.reset(180, millis());
+  });
   LittleFS.begin();
   burnMinutesAtBoot = BurnLogger::getCompleteBurnTimeMinutes();
   configTime(TZ, NTP_SERVER);

@@ -5,7 +5,7 @@ on:
     branches: [main]
     paths:
       - 'src/**'
-      - '!src/index.html'
+      - 'gzip_html.py'
       - 'include/**'
       - 'lib/**'
       - 'platformio.ini'

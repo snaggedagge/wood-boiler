@@ -9,6 +9,7 @@
 #include <LittleFS.h>
 
 #include "BurnLogger.h"
+#include "BoilerPage.h"
 
 void WebserverConfiguration::connectToWiFi() {
     WiFi.begin(ssid, password);
@@ -19,7 +20,7 @@ void WebserverConfiguration::setupOtp() { // Over the air programming. Enables f
     ArduinoOTA.begin();
 }
 
-void WebserverConfiguration::init() {
+void WebserverConfiguration::init(void (*resetDamper)()) {
     WiFi.mode(WIFI_STA);
     connectToWiFi();
     setupOtp();
@@ -31,7 +32,19 @@ void WebserverConfiguration::init() {
     server.serveStatic("/api/info", LittleFS, BurnLogger::getInfoFilename(), "no-cache");
     server.serveStatic("/api/logs", LittleFS, BurnLogger::getLogFilename(), "no-cache");
     server.serveStatic("/api/statistics", LittleFS, BurnLogger::getStatisticsFilename(), "no-cache");
-    server.serveStatic("/", LittleFS, "/index.html", "public, max-age=31536000, immutable");
+    server.on("/api/damper/reset", HTTP_POST, [this, resetDamper]() {
+        if (!BurnLogger::getStats().heating) {
+            server.send(409, "text/plain", "Heating is off");
+            return;
+        }
+        resetDamper();
+        server.send(204);
+    });
+    server.on("/", HTTP_GET, [this]() {
+        server.sendHeader("Content-Encoding", "gzip");
+        server.sendHeader("Cache-Control", "no-cache");
+        server.send_P(200, "text/html", boilerPage, sizeof(boilerPage) - 1);
+    });
     server.begin(); 
 }
 
