@@ -23,7 +23,7 @@ public:
     WebserverConfiguration(const char* wifi_ssid, const char* wifi_password) : 
     ssid(wifi_ssid), password(wifi_password), server(80) { }
 
-    void init();
+    void init(void (*resetDamper)());
     void handleUpdate();
     void reconnectIfDisconnected();
 };
